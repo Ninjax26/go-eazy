@@ -7,7 +7,19 @@ import { cn } from '../../utils/helpers'
 export const RecommendedSection = ({ viewMode = 'grid' }) => {
   const { getRecommendedProperties, loading } = useProperties()
   const [recommendations, setRecommendations] = useState([])
+  const [refreshVersion, setRefreshVersion] = useState(0)
   const isLocked = useRef(false)
+
+  useEffect(() => {
+    const refreshRecommendations = () => {
+      isLocked.current = false
+      setRecommendations([])
+      setRefreshVersion(version => version + 1)
+    }
+
+    window.addEventListener('goeazy_recommendations_updated', refreshRecommendations)
+    return () => window.removeEventListener('goeazy_recommendations_updated', refreshRecommendations)
+  }, [])
 
   // Lock recommendations once — prevents re-shuffle flicker on every re-render
   useEffect(() => {
@@ -18,7 +30,7 @@ export const RecommendedSection = ({ viewMode = 'grid' }) => {
         isLocked.current = true
       }
     }
-  }, [loading, getRecommendedProperties])
+  }, [loading, getRecommendedProperties, refreshVersion])
 
   if (!recommendations.length) return null
 
