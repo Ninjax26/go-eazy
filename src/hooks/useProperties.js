@@ -72,7 +72,7 @@ export const useProperties = () => {
       dispatch(setPage(reset ? 1 : page + 1))
     } catch (err) {
       console.error('fetchProperties error:', err)
-      dispatch(setListings([]))
+      if (reset) dispatch(setListings([]))
     } finally {
       dispatch(setLoading(false))
     }
