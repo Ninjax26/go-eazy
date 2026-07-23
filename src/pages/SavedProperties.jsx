@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { ChevronLeft, Heart } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
@@ -14,14 +14,25 @@ export const SavedProperties = () => {
   const { favorites } = useProperties()
   const [favProps, setFavProps] = useState([])
   const [loading, setLoading] = useState(true)
+  const requestIdRef = useRef(0)
 
   useEffect(() => {
-    if (user) {
-      loadProperties()
+    if (!user) {
+      requestIdRef.current += 1
+      setFavProps([])
+      setLoading(false)
+      return
+    }
+
+    const requestId = ++requestIdRef.current
+    loadProperties(requestId)
+
+    return () => {
+      if (requestIdRef.current === requestId) requestIdRef.current += 1
     }
   }, [user, favorites]) // React to changes in favorites list
 
-  const loadProperties = async () => {
+  const loadProperties = async (requestId) => {
     if (!user) return
     
     // Only set loading if we don't have any data yet
@@ -40,16 +51,18 @@ export const SavedProperties = () => {
         if (data) {
           // preserve order based on favorites array
           const ordered = favorites.map(id => data.find(p => p.id === id)).filter(Boolean)
-          setFavProps(ordered)
+          if (requestIdRef.current === requestId) setFavProps(ordered)
         }
       } else {
-        setFavProps([])
+        if (requestIdRef.current === requestId) setFavProps([])
       }
     } catch (err) {
       console.error('Error loading saved properties:', err)
-      setFavProps(MOCK_PROPERTIES.filter(p => favorites.includes(p.id)))
+      if (requestIdRef.current === requestId) {
+        setFavProps(MOCK_PROPERTIES.filter(p => favorites.includes(p.id)))
+      }
     } finally {
-      setLoading(false)
+      if (requestIdRef.current === requestId) setLoading(false)
     }
   }
 
